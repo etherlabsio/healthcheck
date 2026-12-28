@@ -130,7 +130,7 @@ type timeoutChecker struct {
 }
 
 func (t *timeoutChecker) Check(ctx context.Context) error {
-	checkerChan := make(chan error)
+	checkerChan := make(chan error, 1)
 	go func() {
 		checkerChan <- t.checker.Check(ctx)
 	}()
