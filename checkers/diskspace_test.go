@@ -3,7 +3,6 @@ package checkers
 import (
 	"context"
 	"fmt"
-	"syscall"
 	"testing"
 )
 
@@ -16,6 +15,14 @@ func Test_diskspace_Check(t *testing.T) {
 		freeBlocks  uint64
 		err         error
 	}{
+		{
+			"Filesystem with zero capacity",
+			"/",
+			80,
+			0,
+			0,
+			fmt.Errorf("filesystem / has zero capacity"),
+		},
 		{
 			"Filesystem Empty",
 			"/",
@@ -54,11 +61,8 @@ func Test_diskspace_Check(t *testing.T) {
 			ds := &diskspace{
 				dir:       tt.dir,
 				threshold: tt.threshold,
-				statfs: func(fs string, stat *syscall.Statfs_t) error {
-					stat.Bsize = 1
-					stat.Bfree = tt.freeBlocks
-					stat.Blocks = tt.totalBlocks
-					return nil
+				space: func(string) (uint64, uint64, error) {
+					return tt.totalBlocks, tt.freeBlocks, nil
 				},
 			}
 			if err := ds.Check(context.Background()); err != tt.err {
@@ -67,5 +71,11 @@ func Test_diskspace_Check(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestDiskSpaceCurrentDirectory(t *testing.T) {
+	if err := DiskSpace(".", 100).Check(context.Background()); err != nil {
+		t.Fatal(err)
 	}
 }
